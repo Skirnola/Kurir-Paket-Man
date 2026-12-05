@@ -1,0 +1,11 @@
+{
+  "lampsRemoved": 64,
+  "lampsKept": 448,
+  "remainingLampsInTrafficLanes": 0,
+  "unsupportedAnchorsRemoved": 64,
+  "remainingSwingAnchors": 794,
+  "missingAnchorReferences": 0,
+  "nightLightsMoved": 4,
+  "backup": "SceneBackups/BeforeRoadwayLampRemoval-20261205",
+  "saved": true
+}
