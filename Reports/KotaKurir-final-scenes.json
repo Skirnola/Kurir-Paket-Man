@@ -1,0 +1,15 @@
+{
+  "final": "Assets/Scenes/KotaKurir.unity",
+  "removedFromAssets": [
+    "Assets/Scenes/KotaKurir.BeforeCompactBorder-20261204.unity",
+    "Assets/Scenes/KotaKurir.BeforeExpansion-20261204.unity",
+    "Assets/Scenes/KotaKurir.BeforeFogBorder-20261204.unity",
+    "Assets/Scenes/KotaKurir.BeforeOverlapCleanup-20261204.unity",
+    "Assets/Scenes/KotaKurir.BeforeSecondExpansion-20261204.unity",
+    "Assets/Scenes/KotaKurir.BeforeSoftFogBorder-20261204.unity"
+  ],
+  "archive": "SceneBackups/ArchivedKotaKurirVersions-20261204",
+  "remaining": [
+    "Assets/Scenes/KotaKurir.unity"
+  ]
+}
