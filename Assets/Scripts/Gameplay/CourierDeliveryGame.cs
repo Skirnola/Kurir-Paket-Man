@@ -149,6 +149,11 @@ public sealed class CourierDeliveryGame : MonoBehaviour
         carriedParcel.transform.localScale *= .48f / Mathf.Max(b.size.x, b.size.y, b.size.z);
         b = ModelBounds(carriedParcel);
         carriedParcel.transform.position += character.CarrySocket.position - b.center;
+        float front = float.NegativeInfinity;
+        foreach (var mesh in carriedParcel.GetComponentsInChildren<MeshFilter>())
+            foreach (var vertex in mesh.sharedMesh.vertices)
+                front = Mathf.Max(front, character.CarrySocket.InverseTransformPoint(mesh.transform.TransformPoint(vertex)).z);
+        if (!float.IsInfinity(front)) carriedParcel.transform.localPosition -= Vector3.forward * front;
         MakeBeacon(drop.transform.position);
         busy = false;
     }
@@ -167,6 +172,7 @@ public sealed class CourierDeliveryGame : MonoBehaviour
         float elapsed = Time.time - beganAt;
         int reward = CalculateReward(Time.time - beganAt);
         Points += reward;
+        CourierProgress.Record(Points);
         CourierAudio.Instance?.PlayDeliverySuccess();
         deliveries++;
         if (carriedParcel != null) Destroy(carriedParcel);

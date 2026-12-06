@@ -52,7 +52,7 @@ public sealed class SwingTrail : MonoBehaviour
     private bool IsGrounded()
     {
         return body.linearVelocity.y <= 1f
-            && Physics.SphereCast(body.position, 0.34f, Vector3.down, out var hit, 0.59f,
+            && Physics.SphereCast(body.position, 0.34f, Vector3.down, out var hit, 0.85f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
             && hit.normal.y > 0.65f;
     }

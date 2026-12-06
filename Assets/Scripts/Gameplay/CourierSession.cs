@@ -7,6 +7,7 @@ using UnityEngine.UI;
 public sealed class CourierSession : MonoBehaviour
 {
     public static CourierSession Instance { get; private set; }
+    private void OnEnable() { Instance = this; }
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private Sprite paper;
     private GameObject panel;
@@ -21,12 +22,23 @@ public sealed class CourierSession : MonoBehaviour
     private CourierDeliveryGame Game => GetComponent<CourierDeliveryGame>();
     private CourierController Player => FindAnyObjectByType<CourierController>();
     private readonly string[] lines = {
-        "My friend is waiting for this parcel. Could you deliver it?",
-        "This box needs a quick trip across town. Can you help?",
-        "Please keep this package safe on your way!",
-        "A customer is expecting this delivery. Are you available?",
-        "I have a parcel for the next neighbourhood. Fancy a delivery?",
-        "You're the swinging courier! Could you take this box?" };
+        "Mas, boleh titip paket ini ke teman saya?", "Tolong antar paket ini, ya. Penerimanya sudah menunggu.",
+        "Ada pesanan untuk pelanggan di seberang kota. Bisa bantu?", "Paket kecil ini penting banget. Tolong dijaga, ya!",
+        "Katanya kamu kurir paling cepat di sini. Mau ambil pesanan ini?", "Bisa antar kotak ini sebelum tokonya tutup?",
+        "Ini hadiah untuk sahabat saya. Jangan sampai tertukar, ya.", "Saya harus jaga toko. Boleh bantu antar paket ini?",
+        "Alamatnya sudah tertera di paket. Tinggal ikuti penandanya.", "Hati-hati saat berayun, barangnya mudah pecah!",
+        "Pelanggan saya menunggu kiriman ini. Bisa diantar sekarang?", "Ada titipan untuk tetangga di blok sebelah.",
+        "Boleh bantu kirim dokumen ini? Jangan sampai basah, ya.", "Kotaknya ringan, kok. Mau terima pengiriman ini?",
+        "Saya dengar kamu jago cari jalan pintas. Antar ini, dong!", "Penerimanya ada di depan gedung. Terima kasih, ya!",
+        "Ini pesanan terakhir hari ini. Bisa bantu selesaikan?", "Paketnya sudah siap. Kamu tinggal mengantarnya.",
+        "Teman saya lupa membawa barang ini. Tolong susulkan, ya.", "Ada hadiah ulang tahun di dalamnya. Antar dengan hati-hati!",
+        "Bisa bantu kirim suku cadang ini ke pelanggan?", "Jangan khawatir, paket ini tidak berat. Siap berangkat?",
+        "Mau ambil tugas antar yang satu ini?", "Terima kasih sudah mampir. Ada paket yang perlu dikirim.",
+        "Pesanannya sudah dibayar. Cukup serahkan ke penerimanya.", "Boleh titip oleh-oleh ini ke keluarga saya?",
+        "Paket ini sudah ditunggu dari pagi. Bantu antar, yuk!", "Lihat penanda tujuan untuk alamat pengirimannya.",
+        "Barangnya aman di dalam kotak. Tetap hati-hati di jalan!", "Kamu kelihatan sedang luang. Bisa antar paket ini?",
+        "Jangan sampai paketnya tertinggal di atap, ya!", "Selamat bertugas! Mau menerima pengiriman ini?" };
+    private int lastDialogue = -1;
     private RectTransform Rect(string name, Transform parent, Vector2 position, Vector2 size)
     {
         var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);
@@ -52,32 +64,34 @@ public sealed class CourierSession : MonoBehaviour
         notification=Text("Delivery Duration Notification",root,new Vector2(0,340),new Vector2(850,100),36);notification.color=Color.white;notification.outlineWidth=.16f;notification.outlineColor=Color.black;
         timer.rectTransform.anchorMin=timer.rectTransform.anchorMax=new Vector2(.5f,1);timer.rectTransform.anchoredPosition=new Vector2(0,-70);
         notification.rectTransform.anchorMin=notification.rectTransform.anchorMax=new Vector2(.5f,1);notification.rectTransform.anchoredPosition=new Vector2(0,-200);
-        panel=Rect("Parcel Dialogue and Game Over",root,Vector2.zero,new Vector2(800,440)).gameObject;
+        panel=Rect("Parcel Dialogue",root,Vector2.zero,new Vector2(800,440)).gameObject;
         var bg=panel.AddComponent<Image>();bg.sprite=paper;bg.color=Color.white;
         heading=Text("Dialogue Heading",panel.transform,new Vector2(0,130),new Vector2(650,65),42);
         message=Text("Dialogue Message",panel.transform,new Vector2(0,15),new Vector2(640,145),34);
-        accept=Button("Accept [E]",new Vector2(-155,-125));decline=Button("Decline [Q]",new Vector2(155,-125));
+        accept=Button("Terima [E]",new Vector2(-155,-125));decline=Button("Tolak [Q]",new Vector2(155,-125));
         accept.onClick.AddListener(()=>{if(ended)CourierGameFlow.Instance.StartGame();else AcceptOffer();});
         decline.onClick.AddListener(()=>{if(ended)CourierGameFlow.Instance.ReturnToMenu();else DeclineOffer();});
         panel.SetActive(false);timer.gameObject.SetActive(false);
     }
     public void StartSession(){ ResetSession();RemainingSeconds=300;active=true;timer.gameObject.SetActive(true); }
-    public void ResetSession(){ active=offer=ended=false;if(panel!=null)panel.SetActive(false);if(timer!=null)timer.gameObject.SetActive(false);if(notification!=null)notification.text="";noticeTime=0; }
+    public void ResetSession(){ CourierPresentation.Instance?.HideGameOver(); active=offer=ended=false;if(panel!=null)panel.SetActive(false);if(timer!=null)timer.gameObject.SetActive(false);if(notification!=null)notification.text="";noticeTime=0; }
     public void ShowOffer()
     {
         if(ended||offer)return;offer=true;Player.CancelSwingUntilRelease();Time.timeScale=0;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
-        heading.text=new[]{"Raka", "Adi", "Dimas", "Bima", "Arif", "Bayu"}[Random.Range(0,6)]+" - Parcel request";message.text=lines[Random.Range(0,lines.Length)];
-        accept.GetComponentInChildren<TextMeshProUGUI>().text="Accept [E]";decline.GetComponentInChildren<TextMeshProUGUI>().text="Decline [Q]";panel.SetActive(true);
+        heading.text=new[]{"Raka", "Adi", "Dimas", "Bima", "Arif", "Bayu"}[Random.Range(0,6)]+" - Titip paket";int next=Random.Range(0,lines.Length-1);if(next>=lastDialogue&&lastDialogue>=0)next++;lastDialogue=next;message.text=lines[next];
+        accept.GetComponentInChildren<TextMeshProUGUI>().text="Terima [E]";decline.GetComponentInChildren<TextMeshProUGUI>().text="Tolak [Q]";panel.SetActive(true);
     }
     private void CloseOffer(){offer=false;panel.SetActive(false);Time.timeScale=1;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
     public void AcceptOffer(){if(!offer)return;CloseOffer();Game.AcceptParcel();}
     public void DeclineOffer(){if(!offer)return;CloseOffer();Game.DeclineParcel();}
-    public void NotifyDelivery(float seconds,int points){notification.text=$"Delivered in {seconds:0.0}s   +{points} PTS";noticeTime=4;}
+    public void NotifyDelivery(float seconds,int points){notification.text=$"Terkirim dalam {seconds:0.0} detik   +{points} PTS";noticeTime=4;}
     public void EndSession()
     {
         if(!active)return;active=false;offer=false;ended=true;RemainingSeconds=0;notification.text="";noticeTime=0;int points=Game.Points;Game.StopDeliveries();Player.CancelSwingUntilRelease();Time.timeScale=0;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
-        heading.text="GAME OVER";message.text=$"Five minutes are up!\nFinal score: {points} PTS";
-        accept.GetComponentInChildren<TextMeshProUGUI>().text="Retry [R]";decline.GetComponentInChildren<TextMeshProUGUI>().text="Main menu [M]";panel.SetActive(true);
+        timer.gameObject.SetActive(false);
+        CourierProgress.Record(points);
+        CourierPresentation.Instance.ShowGameOver(points);
+
     }
     private void Update()
     {

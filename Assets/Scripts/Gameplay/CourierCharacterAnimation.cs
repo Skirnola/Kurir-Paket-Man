@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 [DefaultExecutionOrder(50)]
 public sealed class CourierCharacterAnimation : MonoBehaviour
@@ -14,7 +15,10 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
     private float idleTime;
     private bool swungSinceGround;
     private bool carryBound;
+    private Mesh backMesh;
+    private readonly List<Vector3> backVertices = new List<Vector3>();
     private float rollDuration = .7f;
+    private Quaternion rollFacing;
     private bool grounded;
     private float groundHeight;
     private Vector3 visualRestPosition;
@@ -50,15 +54,17 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
         Vector3 velocity = courier.Velocity;
         Vector3 horizontal = Vector3.ProjectOnPlane(velocity, Vector3.up);
         RaycastHit hit = default;
-        bool ground = velocity.y < 1f && Physics.SphereCast(transform.position, .34f, Vector3.down, out hit, .70f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > .65f;
+        bool ground = velocity.y < 1f && Physics.SphereCast(transform.position, .34f, Vector3.down, out hit, .85f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > .65f;
         grounded = ground;
         if (ground) groundHeight = hit.point.y;
-        if (horizontal.sqrMagnitude > .2f)
+        if (current == "Roll" && Time.time < actionUntil) visual.rotation = rollFacing;
+        else if (horizontal.sqrMagnitude > .2f)
             visual.rotation = Quaternion.Slerp(visual.rotation, Quaternion.LookRotation(horizontal), Time.deltaTime * 12f);
         if (courier.IsSwinging) { swungSinceGround = true; Play("Swing", .22f); wasGrounded = false; return; }
         if (Time.time < actionUntil) { wasGrounded = ground; return; }
         if (ground && !wasGrounded && velocity.y < 1f)
         {
+            rollFacing = horizontal.sqrMagnitude > .25f ? Quaternion.LookRotation(horizontal) : visual.rotation;
             actionUntil = Time.time + (swungSinceGround ? Mathf.Max(.2f, rollDuration - .12f) : .28f);
             Play(swungSinceGround ? "Roll" : "Land", .18f);
             swungSinceGround = false;
@@ -115,8 +121,24 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
             var torsoUp = (chest.position - hips.position).normalized;
             var torsoRight = (right.position - left.position).normalized;
             var torsoForward = Vector3.Cross(torsoRight, torsoUp).normalized;
-            carrySocket.position = chest.position - torsoForward * .34f - torsoUp * .12f;
+            float back = -.12f;
+            var skin = visual.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (skin != null)
+            {
+                if (backMesh == null) backMesh = new Mesh();
+                skin.BakeMesh(backMesh); backMesh.GetVertices(backVertices);
+                float minimum = float.PositiveInfinity;
+                foreach (var vertex in backVertices)
+                {
+                    var relative = skin.transform.TransformPoint(vertex) - chest.position;
+                    if (Mathf.Abs(Vector3.Dot(relative, torsoRight)) < .16f && Mathf.Abs(Vector3.Dot(relative, torsoUp) + .12f) < .13f)
+                        minimum = Mathf.Min(minimum, Vector3.Dot(relative, torsoForward));
+                }
+                if (!float.IsInfinity(minimum)) back = Mathf.Clamp(minimum, -.35f, -.03f);
+            }
+            carrySocket.position = chest.position + torsoForward * (back + .005f) - torsoUp * .12f;
             carrySocket.rotation = Quaternion.LookRotation(torsoForward, torsoUp);
         }
     }
+    private void OnDestroy() { if (backMesh != null) Destroy(backMesh); }
 }

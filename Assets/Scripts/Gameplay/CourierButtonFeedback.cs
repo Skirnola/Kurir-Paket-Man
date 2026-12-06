@@ -8,6 +8,9 @@ public sealed class CourierButtonFeedback : MonoBehaviour, IPointerEnterHandler,
     [SerializeField] private RectTransform visualRoot;
     [SerializeField] private Image paper;
     [SerializeField] private bool orangeOnHover;
+    [SerializeField] private Sprite idleArtwork, hoverArtwork;
+    [SerializeField] private Graphic normalLabel;
+    public void SetArtwork(Image target, Sprite idle, Sprite hover, Graphic label) { paper=target;idleArtwork=idle;hoverArtwork=hover;normalLabel=label;orangeOnHover=true; }
     private bool hovered, pressed, selected;
     private float submitUntil;
     private Vector3 restScale;
@@ -25,7 +28,13 @@ public sealed class CourierButtonFeedback : MonoBehaviour, IPointerEnterHandler,
         float blend = 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime);
         visualRoot.localScale = Vector3.Lerp(visualRoot.localScale, restScale * scale, blend);
         visualRoot.anchoredPosition = Vector2.Lerp(visualRoot.anchoredPosition, restPosition + Vector2.up * (down ? -3f : focus ? 6f : 0f), blend);
-        if (paper != null && orangeOnHover) paper.color = Color.Lerp(paper.color, focus || down ? Orange : Color.white, blend);
+        if (paper != null && idleArtwork != null)
+        {
+            paper.sprite = focus && hoverArtwork != null ? hoverArtwork : idleArtwork;
+            if (normalLabel != null) normalLabel.enabled = !(focus && hoverArtwork != null);
+        }
+        if (paper != null && hoverArtwork != null) paper.color=Color.white;
+        else if (paper != null && orangeOnHover) paper.color = Color.Lerp(paper.color, focus || down ? Orange : Color.white, blend);
     }
     public void OnPointerEnter(PointerEventData e) { if (!hovered) CourierAudio.Instance?.PlayHover(); hovered = true; }
     public void OnPointerExit(PointerEventData e) { hovered = pressed = false; }

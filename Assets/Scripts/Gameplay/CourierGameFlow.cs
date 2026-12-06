@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public sealed class CourierGameFlow : MonoBehaviour
 {
     public static CourierGameFlow Instance { get; private set; }
+    private void OnEnable() { Instance = this; }
     public enum GameState { Menu, Playing, Paused }
     [SerializeField] private CourierController courier;
     [SerializeField] private CourierDeliveryGame deliveries;
@@ -31,6 +32,8 @@ public sealed class CourierGameFlow : MonoBehaviour
     [SerializeField] private Slider volumeSlider, sensitivitySlider;
     private RenderTexture blurA, blurB;
     private Texture2D snapshot;
+    private bool endScreenCapture;
+    public void ShowGameOverBlur(){endScreenCapture=true;Pause();}
     private GameState state;
     public bool IsPlaying => state == GameState.Playing && !settings.activeSelf && !(CourierSession.Instance?.BlocksMovement ?? false);
     public GameState State => state;
@@ -57,6 +60,7 @@ public sealed class CourierGameFlow : MonoBehaviour
     }
     public void StartGame()
     {
+        endScreenCapture=false;
         state = GameState.Playing;
         Time.timeScale = 1f;
         mainMenu.SetActive(false);
@@ -76,6 +80,7 @@ public sealed class CourierGameFlow : MonoBehaviour
     public void ReturnToMenu()
     {
         CourierSession.Instance?.ResetSession();
+        endScreenCapture=false;
         state = GameState.Menu;
         deliveries.StopDeliveries();
         Time.timeScale = 0f;
@@ -112,7 +117,7 @@ public sealed class CourierGameFlow : MonoBehaviour
         pauseBackground.gameObject.SetActive(true);
         pauseMissionText.text = missionText.text;
         hud.SetActive(false);
-        pauseMenu.SetActive(true);
+        pauseMenu.SetActive(!endScreenCapture);
         float elapsed = 0f;
         while (elapsed < .18f && state == GameState.Paused)
         {
@@ -129,6 +134,7 @@ public sealed class CourierGameFlow : MonoBehaviour
     public void Resume()
     {
         if (state != GameState.Paused) return;
+        endScreenCapture=false;
         state = GameState.Playing;
         settings.SetActive(false);
         pauseMenu.SetActive(false);

@@ -166,7 +166,7 @@ public sealed class CourierController : MonoBehaviour
     private const int WorldMask = Physics.DefaultRaycastLayers;
     private const float SpawnYaw = 65f;
     private const float SpawnPitch = -14f;
-    private const float SpawnHeight = 1.06f;
+    private const float SpawnHeight = 1.22f;
     private static readonly Color ReadyColor = new(.40f, 1f, .89f);
 
     private Rigidbody body;
@@ -307,13 +307,14 @@ public sealed class CourierController : MonoBehaviour
         jumpQueued |= jump.WasPressedThisFrame();
         dashQueued |= dash.WasPressedThisFrame();
         swingHeld = swing.IsPressed();
+        if (swing.WasPressedThisFrame()) CourierAudio.Instance?.PlaySwingLaunch();
     }
 
     private void FixedUpdate()
     {
         if (!GameplayActive) return;
         var grounded = body.linearVelocity.y <= 1f && Physics.SphereCast(
-            body.position, .34f, Vector3.down, out var ground, .70f,
+            body.position, .34f, Vector3.down, out var ground, .85f,
             WorldMask, QueryTriggerInteraction.Ignore) && ground.normal.y > .65f;
 
         // Setelah lepas dengan Spasi, klik kanan harus dilepas dulu sebelum bisa mengait lagi.
