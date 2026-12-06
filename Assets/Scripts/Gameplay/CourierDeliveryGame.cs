@@ -73,7 +73,7 @@ public sealed class CourierDeliveryGame : MonoBehaviour
     {
         if (!started) return;
         carrying = busy = false;
-        var candidates = pickupSites.Where(p => p != null && p.reachable).ToArray();
+        var candidates = pickupSites.Where(p => p != null && p.reachable && p != pickup).ToArray();
         bool roof = deliveries > 0 && Random.value < .4f;
         var group = candidates.Where(p => (p.kind == CourierMissionSite.SiteKind.RooftopPickup) == roof).ToArray();
         if (group.Length == 0) group = candidates;
@@ -84,7 +84,7 @@ public sealed class CourierDeliveryGame : MonoBehaviour
         drop = destinations[Random.Range(0, destinations.Length)];
         float length = Vector3.Distance(courier.transform.position, pickup.transform.position) + Vector3.Distance(pickup.transform.position, drop.transform.position);
         referenceSeconds = Mathf.Max(35f, length / 4.5f + 15f);
-        beganAt = Time.time;
+
         worldParcel = Instantiate(parcelPrefabs[NextParcel()]);
         worldParcel.name = "Mission Parcel - Random PolyOne Variant";
         RemovePhysics(worldParcel);
@@ -129,13 +129,15 @@ public sealed class CourierDeliveryGame : MonoBehaviour
     {
         if (!started || busy || ObjectiveDistance > 2.8f || Mathf.Abs(courier.transform.position.y - ObjectivePosition.y) > 2.1f) return false;
         busy = true;
-        StartCoroutine(carrying ? CompleteDelivery() : CollectParcel());
+        if (carrying) StartCoroutine(CompleteDelivery());
+        else CourierSession.Instance.ShowOffer();
         return true;
     }
-    private IEnumerator CollectParcel()
+    public void AcceptParcel()
     {
-        character.PlayAction("Pickup", .7f);
-        yield return new WaitForSeconds(.35f);
+        if (!started || !busy || carrying) return;
+        beganAt = Time.time;
+        referenceSeconds = Mathf.Max(25f, Vector3.Distance(pickup.transform.position, drop.transform.position) / 4.5f + 15f);
         if (worldParcel != null) Destroy(worldParcel);
         carrying = true;
         carriedParcel = Instantiate(carryParcelPrefab, character.CarrySocket);
@@ -148,8 +150,13 @@ public sealed class CourierDeliveryGame : MonoBehaviour
         b = ModelBounds(carriedParcel);
         carriedParcel.transform.position += character.CarrySocket.position - b.center;
         MakeBeacon(drop.transform.position);
-        yield return new WaitForSeconds(.35f);
         busy = false;
+    }
+    public void DeclineParcel()
+    {
+        if (worldParcel != null) Destroy(worldParcel);
+        if (beacon != null) Destroy(beacon);
+        BeginMission();
     }
     public int CalculateReward(float elapsedSeconds)
     {
@@ -157,8 +164,7 @@ public sealed class CourierDeliveryGame : MonoBehaviour
     }
     private IEnumerator CompleteDelivery()
     {
-        character.PlayAction("Deliver", .7f);
-        yield return new WaitForSeconds(.35f);
+        float elapsed = Time.time - beganAt;
         int reward = CalculateReward(Time.time - beganAt);
         Points += reward;
         CourierAudio.Instance?.PlayDeliverySuccess();
@@ -166,8 +172,9 @@ public sealed class CourierDeliveryGame : MonoBehaviour
         if (carriedParcel != null) Destroy(carriedParcel);
         if (beacon != null) Destroy(beacon);
         ui.ShowPointAward(reward);
-        character.PlayAction("Celebrate", 1.1f);
-        yield return new WaitForSeconds(1.1f);
+        carrying = false;
+        CourierSession.Instance.NotifyDelivery(elapsed, reward);
+        yield return null;
         BeginMission();
     }
     private void OnDestroy() { StopDeliveries(); }

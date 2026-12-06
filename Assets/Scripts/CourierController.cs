@@ -87,7 +87,7 @@ public sealed class CourierController : MonoBehaviour
     [Tooltip("Gaya angkat ke arah titik kait kalau badan menyentuh tanah saat berayun.")]
     [SerializeField, Min(0f)] private float groundLiftAssist = 40f;
     [Tooltip("Lepas otomatis di puncak ayunan depan, lalu kalau klik kanan masih ditahan langsung mengait ke titik berikutnya.")]
-    [SerializeField] private bool autoReleaseAtTop = true;
+    [SerializeField] private bool autoReleaseAtTop = false;
     [Tooltip("Seberapa tinggi (0 = titik terendah, 1 = sejajar titik kait) sebelum lepas otomatis.")]
     [SerializeField, Range(.2f, 1f)] private float autoReleaseHeight = .75f;
     [Tooltip("Jeda sebelum boleh mengait lagi setelah lepas otomatis.")]
@@ -166,7 +166,7 @@ public sealed class CourierController : MonoBehaviour
     private const int WorldMask = Physics.DefaultRaycastLayers;
     private const float SpawnYaw = 65f;
     private const float SpawnPitch = -14f;
-    private const float SpawnHeight = .94f;
+    private const float SpawnHeight = 1.06f;
     private static readonly Color ReadyColor = new(.40f, 1f, .89f);
 
     private Rigidbody body;
@@ -225,6 +225,7 @@ public sealed class CourierController : MonoBehaviour
         // Interpolasi membuat gerak badan halus di layar walaupun fisika jalan di FixedUpdate.
         // Ini penyebab utama kamera/karakter terlihat patah-patah.
         body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         swingJoint = GetComponent<ConfigurableJoint>();
         if (ropePhysics == null)
             ropePhysics = GetComponent<CourierRopePhysics>();
@@ -312,7 +313,7 @@ public sealed class CourierController : MonoBehaviour
     {
         if (!GameplayActive) return;
         var grounded = body.linearVelocity.y <= 1f && Physics.SphereCast(
-            body.position, .34f, Vector3.down, out var ground, .59f,
+            body.position, .34f, Vector3.down, out var ground, .70f,
             WorldMask, QueryTriggerInteraction.Ignore) && ground.normal.y > .65f;
 
         // Setelah lepas dengan Spasi, klik kanan harus dilepas dulu sebelum bisa mengait lagi.
@@ -322,15 +323,7 @@ public sealed class CourierController : MonoBehaviour
 
         regrabTimer = Mathf.Max(0f, regrabTimer - Time.fixedDeltaTime);
 
-        if (hooked && autoReleaseAtTop && !jumpQueued && swingHeld && ReachedSwingTop())
-        {
-            // Lepas otomatis di puncak depan. Kalau klik kanan masih ditahan,
-            // setelah regrabDelay tali langsung menempel ke titik berikutnya (swing berantai).
-            ReleaseSwing();
-            ApplyReleaseBoost(false);
-            regrabTimer = regrabDelay;
-        }
-        else if (hooked && (!swingHeld || jumpQueued))
+        if (hooked && (!swingHeld || jumpQueued))
         {
             var swingJumped = jumpQueued;
             ReleaseSwing();
@@ -835,6 +828,26 @@ public sealed class CourierController : MonoBehaviour
         snapCamera = true;
     }
 
+    public void CancelSwingUntilRelease()
+    {
+        ReleaseSwing();
+        waitSwingRelease = true;
+        dashTimer = 0f;
+    }
+    private void OnCollisionEnter(Collision collision) { StopAtWall(collision); }
+    private void OnCollisionStay(Collision collision) { StopAtWall(collision); }
+    private void StopAtWall(Collision collision)
+    {
+        foreach (var contact in collision.contacts)
+        {
+            if (Mathf.Abs(contact.normal.y) > .55f) continue;
+            CancelSwingUntilRelease();
+            var velocity = body.linearVelocity;
+            float inward = Vector3.Dot(velocity, contact.normal);
+            if (inward < 0f) body.linearVelocity = velocity - contact.normal * inward;
+            break;
+        }
+    }
     private void OnGUI()
     {
         if (CourierGameFlow.Instance != null) return;

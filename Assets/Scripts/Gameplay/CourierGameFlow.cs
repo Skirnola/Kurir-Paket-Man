@@ -32,7 +32,7 @@ public sealed class CourierGameFlow : MonoBehaviour
     private RenderTexture blurA, blurB;
     private Texture2D snapshot;
     private GameState state;
-    public bool IsPlaying => state == GameState.Playing && !settings.activeSelf;
+    public bool IsPlaying => state == GameState.Playing && !settings.activeSelf && !(CourierSession.Instance?.BlocksMovement ?? false);
     public GameState State => state;
 
     private void Awake()
@@ -65,6 +65,9 @@ public sealed class CourierGameFlow : MonoBehaviour
         settings.SetActive(false);
         hud.SetActive(true);
         courier.ResetPosition();
+        courier.GetComponent<CourierCharacterAnimation>().ResetLocomotion();
+        foreach (var popup in hud.GetComponentsInChildren<CourierPointsPopup>(true)) Destroy(popup.gameObject);
+        CourierSession.Instance?.StartSession();
         deliveries.StartDeliveries();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -72,6 +75,7 @@ public sealed class CourierGameFlow : MonoBehaviour
     }
     public void ReturnToMenu()
     {
+        CourierSession.Instance?.ResetSession();
         state = GameState.Menu;
         deliveries.StopDeliveries();
         Time.timeScale = 0f;
@@ -146,6 +150,7 @@ public sealed class CourierGameFlow : MonoBehaviour
     }
     private void Update()
     {
+        if (CourierSession.Instance?.BlocksMovement == true) return;
         if (Keyboard.current?.escapeKey.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true)
         {
             if (settings.activeSelf) HideSettings();
@@ -225,6 +230,7 @@ public sealed class CourierPointsPopup : MonoBehaviour
     private void Awake() { label = GetComponent<TextMeshProUGUI>(); rect = GetComponent<RectTransform>(); }
     private void Update()
     {
+        if (CourierSession.Instance?.BlocksMovement == true) return;
         age += Time.deltaTime;
         rect.anchoredPosition += Vector2.up * Time.deltaTime * 65f;
         var color = label.color;

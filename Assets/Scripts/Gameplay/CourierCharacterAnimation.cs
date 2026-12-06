@@ -12,13 +12,24 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
     private float actionUntil;
     private bool wasGrounded;
     private float idleTime;
+    private bool swungSinceGround;
+    private bool carryBound;
+    private float rollDuration = .7f;
     private bool grounded;
     private float groundHeight;
     private Vector3 visualRestPosition;
     private float groundOffset;
     public Animator ModelAnimator => animator;
     public Transform CarrySocket => carrySocket;
-    private void Awake() { if (visual != null) visualRestPosition = visual.localPosition; }
+    public void ResetLocomotion()
+    {
+        swungSinceGround = false;
+        wasGrounded = true;
+        actionUntil = 0f;
+        current = "Idle";
+        animator.Play("Idle", 0, 0f);
+    }
+    private void Awake() { if (visual != null) visualRestPosition = visual.localPosition; foreach (var clip in animator.runtimeAnimatorController.animationClips) if (clip.name == "CourierLandingRoll") rollDuration = clip.length; }
 
     public void PlayAction(string state, float duration)
     {
@@ -26,7 +37,7 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
         if (courier != null) courier.LockForAction(duration);
         Play(state, .1f);
     }
-    private void Play(string state, float blend = .15f)
+    private void Play(string state, float blend = .22f)
     {
         if (animator == null || current == state) return;
         if (!animator.HasState(0, Animator.StringToHash(state))) return;
@@ -39,17 +50,18 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
         Vector3 velocity = courier.Velocity;
         Vector3 horizontal = Vector3.ProjectOnPlane(velocity, Vector3.up);
         RaycastHit hit = default;
-        bool ground = velocity.y < 1f && Physics.SphereCast(transform.position, .34f, Vector3.down, out hit, .59f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > .65f;
+        bool ground = velocity.y < 1f && Physics.SphereCast(transform.position, .34f, Vector3.down, out hit, .70f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > .65f;
         grounded = ground;
         if (ground) groundHeight = hit.point.y;
         if (horizontal.sqrMagnitude > .2f)
             visual.rotation = Quaternion.Slerp(visual.rotation, Quaternion.LookRotation(horizontal), Time.deltaTime * 12f);
-        if (courier.IsSwinging) { Play("Swing", .12f); wasGrounded = false; return; }
+        if (courier.IsSwinging) { swungSinceGround = true; Play("Swing", .22f); wasGrounded = false; return; }
         if (Time.time < actionUntil) { wasGrounded = ground; return; }
         if (ground && !wasGrounded && velocity.y < 1f)
         {
-            actionUntil = Time.time + .28f;
-            Play("Land", .12f);
+            actionUntil = Time.time + (swungSinceGround ? Mathf.Max(.2f, rollDuration - .12f) : .28f);
+            Play(swungSinceGround ? "Roll" : "Land", .18f);
+            swungSinceGround = false;
         }
         else if (!ground) Play(velocity.y > .6f ? "Jump" : "Fall");
         else if (horizontal.magnitude > 12f) Play("Sprint");
@@ -68,12 +80,20 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
         if (visual != null && animator != null && animator.isHuman)
         {
             float targetOffset = 0f;
-            if (grounded && !courier.IsSwinging)
+            if (grounded && !courier.IsSwinging && current != "Roll")
             {
                 var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
                 if (left != null && right != null)
                     targetOffset = Mathf.Clamp(groundOffset + groundHeight + .08f - Mathf.Min(left.position.y, right.position.y), -.35f, .12f);
+            }
+            if (grounded && current == "Roll")
+            {
+                float low = Mathf.Min(animator.GetBoneTransform(HumanBodyBones.Head).position.y - .12f,
+                    animator.GetBoneTransform(HumanBodyBones.Hips).position.y - .15f);
+                low = Mathf.Min(low, Mathf.Min(animator.GetBoneTransform(HumanBodyBones.LeftFoot).position.y,
+                    animator.GetBoneTransform(HumanBodyBones.RightFoot).position.y) - .08f);
+                targetOffset = Mathf.Clamp(groundOffset + groundHeight - low, -1.2f, .12f);
             }
             groundOffset = Mathf.Lerp(groundOffset, targetOffset, 1f - Mathf.Exp(-25f * Time.deltaTime));
             visual.localPosition = visualRestPosition + Vector3.up * groundOffset;
@@ -88,8 +108,15 @@ public sealed class CourierCharacterAnimation : MonoBehaviour
         var chest = animator.GetBoneTransform(HumanBodyBones.Chest) ?? animator.GetBoneTransform(HumanBodyBones.Spine);
         if (chest != null)
         {
-            carrySocket.position = chest.position - visual.forward * .38f + Vector3.up * .04f;
-            carrySocket.rotation = visual.rotation;
+            if (!carryBound) { carrySocket.SetParent(chest, true); carryBound = true; }
+            var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            var left = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            var right = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            var torsoUp = (chest.position - hips.position).normalized;
+            var torsoRight = (right.position - left.position).normalized;
+            var torsoForward = Vector3.Cross(torsoRight, torsoUp).normalized;
+            carrySocket.position = chest.position - torsoForward * .34f - torsoUp * .12f;
+            carrySocket.rotation = Quaternion.LookRotation(torsoForward, torsoUp);
         }
     }
 }
