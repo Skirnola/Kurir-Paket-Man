@@ -27,11 +27,11 @@ public sealed class CourierButtonFeedback : MonoBehaviour, IPointerEnterHandler,
         visualRoot.anchoredPosition = Vector2.Lerp(visualRoot.anchoredPosition, restPosition + Vector2.up * (down ? -3f : focus ? 6f : 0f), blend);
         if (paper != null && orangeOnHover) paper.color = Color.Lerp(paper.color, focus || down ? Orange : Color.white, blend);
     }
-    public void OnPointerEnter(PointerEventData e) { hovered = true; }
+    public void OnPointerEnter(PointerEventData e) { if (!hovered) CourierAudio.Instance?.PlayHover(); hovered = true; }
     public void OnPointerExit(PointerEventData e) { hovered = pressed = false; }
-    public void OnPointerDown(PointerEventData e) { if(e.button == PointerEventData.InputButton.Left) pressed = true; }
+    public void OnPointerDown(PointerEventData e) { if(e.button == PointerEventData.InputButton.Left) { pressed = true; CourierAudio.Instance?.PlayClick(); } }
     public void OnPointerUp(PointerEventData e) { pressed = false; }
     public void OnSelect(BaseEventData e) { selected = e is AxisEventData; }
     public void OnDeselect(BaseEventData e) { selected = false; }
-    public void OnSubmit(BaseEventData e) { submitUntil = Time.unscaledTime + .12f; }
+    public void OnSubmit(BaseEventData e) { submitUntil = Time.unscaledTime + .12f; CourierAudio.Instance?.PlayClick(); }
 }

@@ -12,6 +12,8 @@ public sealed class CourierController : MonoBehaviour
     [SerializeField] private LineRenderer rope;
     [Tooltip("Visual tali 3D. Kalau kosong, pakai LineRenderer 'rope' sebagai cadangan.")]
     [SerializeField] private CourierRopePhysics ropePhysics;
+    [SerializeField] private Transform ropeOrigin;
+    public Vector3 RopeOriginPosition => ropeOrigin != null ? ropeOrigin.position : transform.position + Vector3.up * .42f;
 
     [Header("Movement")]
     [SerializeField, Min(1f)] private float runSpeed = 9.5f;
@@ -588,7 +590,7 @@ public sealed class CourierController : MonoBehaviour
         {
             // Tali meluncur dari tangan ke anchor. Fisikanya sudah aktif, ini hanya visual.
             ropeProgress = Mathf.MoveTowards(ropeProgress, 1f, Time.deltaTime / ropeShootTime);
-            var hand = transform.position + Vector3.up * .42f;
+            var hand = RopeOriginPosition;
             var eased = 1f - (1f - ropeProgress) * (1f - ropeProgress);
             rope.SetPosition(0, hand);
             rope.SetPosition(1, Vector3.Lerp(hand, hookPoint, eased));
@@ -771,7 +773,7 @@ public sealed class CourierController : MonoBehaviour
 
         // Visual tali.
         ropeProgress = 0f;
-        var hand = transform.position + Vector3.up * .42f;
+        var hand = RopeOriginPosition;
         if (ropePhysics != null)
         {
             if (anchorTransform == null)

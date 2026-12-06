@@ -161,6 +161,7 @@ public sealed class CourierDeliveryGame : MonoBehaviour
         yield return new WaitForSeconds(.35f);
         int reward = CalculateReward(Time.time - beganAt);
         Points += reward;
+        CourierAudio.Instance?.PlayDeliverySuccess();
         deliveries++;
         if (carriedParcel != null) Destroy(carriedParcel);
         if (beacon != null) Destroy(beacon);

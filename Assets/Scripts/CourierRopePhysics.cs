@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(100)]
 public sealed class CourierRopePhysics : MonoBehaviour
 {
     private enum RopeState
@@ -13,6 +14,7 @@ public sealed class CourierRopePhysics : MonoBehaviour
     }
 
     [Header("3D Rope Asset")]
+    [SerializeField] private Transform handSocket;
     [SerializeField] private GameObject ropeModelAsset;
     [SerializeField] private Material ropeOverrideMaterial;
     [SerializeField, Range(8, 28)] private int segmentCount = 16;
@@ -356,7 +358,7 @@ public sealed class CourierRopePhysics : MonoBehaviour
 
     private Vector3 GetHandWorldPos()
     {
-        return transform.position + Vector3.up * 0.42f;
+        return handSocket != null ? handSocket.position : transform.position + Vector3.up * 0.42f;
     }
 
     private void SetLinksVisible(bool visible)
