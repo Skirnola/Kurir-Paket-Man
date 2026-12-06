@@ -10,6 +10,7 @@ public sealed class CourierController : MonoBehaviour
     [SerializeField] private Transform[] swingAnchors;
     [SerializeField] private InputActionAsset inputActions;
     [SerializeField] private LineRenderer rope;
+    [SerializeField] private CourierRopePhysics ropePhysics;
 
     [Header("Movement")]
     [SerializeField, Min(1f)] private float runSpeed = 9.5f;
@@ -46,6 +47,8 @@ public sealed class CourierController : MonoBehaviour
     {
         body = GetComponent<Rigidbody>();
         swingJoint = GetComponent<ConfigurableJoint>();
+        if (ropePhysics == null)
+            ropePhysics = GetComponent<CourierRopePhysics>();
         swingJoint.autoConfigureConnectedAnchor = false;
         swingJoint.anchor = Vector3.zero;
         swingJoint.angularXMotion = ConfigurableJointMotion.Free;
@@ -140,6 +143,8 @@ public sealed class CourierController : MonoBehaviour
                 limit.limit = Mathf.MoveTowards(limit.limit, targetRopeLength, 10f * Time.fixedDeltaTime);
                 swingJoint.linearLimit = limit;
             }
+            if (ropePhysics != null)
+                ropePhysics.SetTargetRopeLimit(limit.limit);
 
             var radial = (attachedAnchor.position - body.position).normalized;
             var drive = Vector3.ProjectOnPlane(direction, radial);
@@ -178,7 +183,7 @@ public sealed class CourierController : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked && attachedAnchor == null)
             targetAnchor = FindTarget();
 
-        if (attachedAnchor != null)
+        if (attachedAnchor != null && ropePhysics == null && rope != null)
         {
             rope.SetPosition(0, transform.position + Vector3.up * .42f);
             rope.SetPosition(1, attachedAnchor.position);
@@ -233,16 +238,27 @@ public sealed class CourierController : MonoBehaviour
             body.linearVelocity = velocity;
         }
 
-        rope.SetPosition(0, transform.position + Vector3.up * .42f);
-        rope.SetPosition(1, anchor.position);
-        rope.enabled = true;
+        if (ropePhysics != null)
+        {
+            if (rope != null) rope.enabled = false;
+            ropePhysics.Attach(transform.position + Vector3.up * .42f, anchor, offset.magnitude, body.linearVelocity);
+        }
+        else if (rope != null)
+        {
+            rope.SetPosition(0, transform.position + Vector3.up * .42f);
+            rope.SetPosition(1, anchor.position);
+            rope.enabled = true;
+        }
     }
 
     private void ReleaseSwing()
     {
         attachedAnchor = null;
         SetJointMotion(ConfigurableJointMotion.Free);
-        rope.enabled = false;
+        if (ropePhysics != null)
+            ropePhysics.Release();
+        if (rope != null)
+            rope.enabled = false;
     }
 
     private void SetJointMotion(ConfigurableJointMotion motion)
@@ -255,6 +271,8 @@ public sealed class CourierController : MonoBehaviour
     private void ResetCourier()
     {
         ReleaseSwing();
+        if (ropePhysics != null)
+            ropePhysics.ResetImmediate();
         targetAnchor = null;
         body.position = spawn.position + Vector3.up * SpawnHeight;
         body.linearVelocity = Vector3.zero;
