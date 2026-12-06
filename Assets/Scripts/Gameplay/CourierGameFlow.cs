@@ -164,7 +164,7 @@ public sealed class CourierGameFlow : MonoBehaviour
         string place = deliveries.ObjectiveOnRoof ? "Rooftop pickup" : deliveries.IsCarrying ? "Building entrance" : "Sidewalk pickup";
         missionText.text = $"<b>{verb}</b>\n<size=80%>{place}\n{distance:0} m away</size>";
         pointsText.text = $"{deliveries.Points} PTS";
-        interactionText.text = deliveries.Busy ? "" : distance < 2.8f && deliveries.IsCarrying ? "E  Deliver box" : "";
+        interactionText.text = "";
         markerText.text = $"{(deliveries.IsCarrying ? "DELIVER" : "PARCEL")}  {distance:0} m";
         reticle.color = courier.IsSwinging ? new Color(1f, .65f, .15f) : courier.HasSwingTarget ? new Color(.4f, 1f, .9f) : Color.white;
         Vector3 viewport = gameCamera.WorldToViewportPoint(deliveries.ObjectivePosition + Vector3.up * 2.4f);

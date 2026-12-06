@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public sealed class CourierDeliveryGame : MonoBehaviour
 {
@@ -124,8 +123,7 @@ public sealed class CourierDeliveryGame : MonoBehaviour
     private void Update()
     {
         if (!started || busy || ui == null || !ui.IsPlaying) return;
-        if (!carrying || Keyboard.current?.eKey.wasPressedThisFrame == true || Gamepad.current?.buttonWest.wasPressedThisFrame == true)
-            TryInteract();
+        TryInteract();
     }
     public bool TryInteract()
     {
