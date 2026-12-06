@@ -1,0 +1,85 @@
+{
+  "replaced": 15,
+  "changes": [
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Gas Station.prefab",
+      "center": "(-279.00, 12.01, -221.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 2.fbx",
+      "to": "Assets/Triangularity/ColorfulCity/Prefabs/Building14_a_Library_LP_0.prefab",
+      "center": "(-179.00, 16.18, 21.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building Sky_big_color01.prefab",
+      "center": "(-179.00, 13.99, 321.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/Triangularity/ColorfulCity/Prefabs/Building1_a_MainHall_LP_0.prefab",
+      "center": "(21.00, 12.78, 79.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 2.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Music Store.prefab",
+      "center": "(121.00, 16.95, -221.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 2.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_House_04_color01.prefab",
+      "center": "(179.00, 14.15, 321.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/Triangularity/ColorfulCity/Prefabs/Building11_a_Hangar_LP_0.prefab",
+      "center": "(279.00, 10.95, -121.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Restaurant.prefab",
+      "center": "(-379.00, 12.01, 79.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Residential_color03.prefab",
+      "center": "(-421.00, 10.95, 379.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Residential_color01.prefab",
+      "center": "(-279.00, 12.01, -421.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/Triangularity/ColorfulCity/Prefabs/Building2_a_Long1_LP_0.prefab",
+      "center": "(21.00, 12.01, 379.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Shoes Shop.prefab",
+      "center": "(79.00, 10.95, -421.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Residential_color02.prefab",
+      "center": "(379.00, 10.95, -421.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/Triangularity/ColorfulCity/Prefabs/Building7_a_Tall2_LP_0.prefab",
+      "center": "(379.00, 10.95, 79.00)"
+    },
+    {
+      "from": "Assets/Building Asset/Building 9.fbx",
+      "to": "Assets/SimplePoly City - Low Poly Assets/Prefab/Buildings/Building_Music Store.prefab",
+      "center": "(379.00, 10.95, 379.00)"
+    }
+  ],
+  "buildingsAudited": 301,
+  "oldCollidersRemoved": 171,
+  "exactMeshColliders": 173,
+  "missingBuildingColliders": 0,
+  "forbiddenRemaining": 0
+}

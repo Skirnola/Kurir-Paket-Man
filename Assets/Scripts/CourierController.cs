@@ -42,6 +42,14 @@ public sealed class CourierController : MonoBehaviour
     private float pitch;
     private float targetRopeLength;
     private GUIStyle controlLabel;
+    public bool IsSwinging => attachedAnchor != null;
+    public bool HasSwingTarget => targetAnchor != null;
+    public float LookSensitivity { get; set; } = 1f;
+    public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
+    private float actionLockUntil;
+    public void LockForAction(float seconds) { actionLockUntil = Time.time + seconds; }
+    public void ResetPosition() { if (body != null) ResetCourier(); }
+    private bool GameplayActive => CourierGameFlow.Instance == null || CourierGameFlow.Instance.IsPlaying;
 
     private void Awake()
     {
@@ -92,8 +100,9 @@ public sealed class CourierController : MonoBehaviour
 
     private void Update()
     {
+        if (!GameplayActive) { movement = Vector2.zero; jumpQueued = false; return; }
         var keyboard = Keyboard.current;
-        if (keyboard?.escapeKey.wasPressedThisFrame == true)
+        if (CourierGameFlow.Instance == null && keyboard?.escapeKey.wasPressedThisFrame == true)
             Cursor.lockState = CursorLockMode.None;
         else if (Cursor.lockState != CursorLockMode.Locked && Mouse.current?.leftButton.wasPressedThisFrame == true)
             Cursor.lockState = CursorLockMode.Locked;
@@ -112,17 +121,18 @@ public sealed class CourierController : MonoBehaviour
             return;
         }
 
-        movement = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
+        movement = Time.time < actionLockUntil ? Vector2.zero : Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
         var mouseDelta = look.ReadValue<Vector2>();
         var sensitivity = look.activeControl?.device is Gamepad ? 150f * Time.deltaTime : .14f;
-        yaw = Mathf.Repeat(yaw + mouseDelta.x * sensitivity, 360f);
-        pitch = Mathf.Clamp(pitch - mouseDelta.y * sensitivity, -62f, 65f);
+        yaw = Mathf.Repeat(yaw + mouseDelta.x * sensitivity * LookSensitivity, 360f);
+        pitch = Mathf.Clamp(pitch - mouseDelta.y * sensitivity * LookSensitivity, -62f, 65f);
         jumpQueued |= jump.WasPressedThisFrame();
         swingHeld = swing.IsPressed();
     }
 
     private void FixedUpdate()
     {
+        if (!GameplayActive) return;
         var grounded = body.linearVelocity.y <= 1f && Physics.SphereCast(
             body.position, .34f, Vector3.down, out var ground, .59f,
             WorldMask, QueryTriggerInteraction.Ignore) && ground.normal.y > .65f;
@@ -171,6 +181,7 @@ public sealed class CourierController : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (!GameplayActive) return;
         var rotation = Quaternion.Euler(pitch, yaw, 0f);
         var pivot = transform.position + Vector3.up * 1.36f;
         var offset = rotation * new Vector3(.88f, .82f, -6.5f);
@@ -285,6 +296,7 @@ public sealed class CourierController : MonoBehaviour
 
     private void OnGUI()
     {
+        if (CourierGameFlow.Instance != null) return;
         if (Event.current.type != EventType.Repaint)
             return;
 

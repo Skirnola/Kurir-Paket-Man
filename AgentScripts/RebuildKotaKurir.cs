@@ -30,7 +30,7 @@ public static class RebuildKotaKurir {
   }materials[source]=m;return m;
  }
  static GameObject Place(string path,Transform parent,Vector3 pos,float yaw=0,float footprint=0,bool collision=false){
-  if(path=="Assets/Building Asset/Building 1.fbx")throw new Exception("Excluded asset");
+  if(new[]{1,2,9,10}.Any(i=>path=="Assets/Building Asset/Building "+i+".fbx"))throw new Exception("Excluded asset");
   var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);if(asset==null)throw new Exception("Missing asset "+path);
   var g=(GameObject)PrefabUtility.InstantiatePrefab(asset);g.transform.SetParent(parent,false);g.transform.localPosition=Vector3.zero;g.transform.localRotation=Quaternion.Euler(0,yaw,0)*asset.transform.localRotation;
   var b=BoundsOf(g);if(footprint>0){float factor=footprint/Mathf.Max(b.size.x,b.size.z);g.transform.localScale*=factor;b=BoundsOf(g);}
@@ -50,7 +50,7 @@ public static class RebuildKotaKurir {
  static List<Lot> Plan(){
   var simple=AssetDatabase.FindAssets("t:Prefab",new[]{Pack+"Buildings"}).Select(AssetDatabase.GUIDToAssetPath).Where(p=>!p.Contains("Stadium")).ToArray();
   var colorful=AssetDatabase.FindAssets("t:Prefab",new[]{"Assets/Triangularity/ColorfulCity/Prefabs"}).Select(AssetDatabase.GUIDToAssetPath).Where(p=>Path.GetFileName(p).StartsWith("Building")).ToArray();
-  var catalog=simple.Concat(colorful).Concat(Enumerable.Range(2,8).Select(i=>"Assets/Building Asset/Building "+i+".fbx")).OrderBy(p=>p).ToArray();
+  var catalog=simple.Concat(colorful).Concat(Enumerable.Range(3,6).Select(i=>"Assets/Building Asset/Building "+i+".fbx")).OrderBy(p=>p).ToArray();
   var rng=new System.Random(41026);var lots=new List<Lot>();
   for(int x=0;x<7;x++)for(int z=0;z<7;z++){if(IsPark(x,z)||(x==6&&z==0))continue;for(int a=0;a<2;a++)for(int b=0;b<2;b++)lots.Add(new Lot{pos=new Vector3(-300+x*100+(a==0?-21:21),.1f,-300+z*100+(b==0?-21:21)),yaw=b==0?180:0,bx=x,bz=z});}
   lots=lots.OrderBy(l=>rng.Next()).ToList();var assigned=new List<Lot>();

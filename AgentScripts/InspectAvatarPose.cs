@@ -1,0 +1,2 @@
+using System;using System.Linq;using System.Reflection;using UnityEngine;using UnityEditor;
+public static class InspectAvatarPose{public static string Run(){var t=typeof(Editor).Assembly.GetType("UnityEditor.AvatarSetupTool");return Newtonsoft.Json.JsonConvert.SerializeObject(t.GetMethods(BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public).Where(m=>new[]{"Pose","Bone","Human"}.Any(s=>m.Name.Contains(s))).Select(m=>m.ToString()));}}
