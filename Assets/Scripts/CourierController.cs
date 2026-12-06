@@ -159,6 +159,15 @@ public sealed class CourierController : MonoBehaviour
     [SerializeField, Min(0f)] private float fovMinSpeed = 10f;
     [SerializeField, Min(.1f)] private float fovSmoothing = 6f;
 
+    [Header("Speed Lines")]
+    [SerializeField, Min(1f)] private float speedLinesStart = 18f;
+    [SerializeField, Min(1f)] private float speedLinesFull = 32f;
+    [SerializeField, Range(0f, 1f)] private float speedLinesOpacity = .65f;
+    [SerializeField, Min(0f)] private float speedLinesPulseSpeed = 2.5f;
+    [SerializeField, Range(0f, .2f)] private float speedLinesTravel = .07f;
+    private float speedLinesAlpha;
+    private Material speedLinesMaterial;
+
     [Header("Rope Visual")]
     [Tooltip("Lama animasi tali meluncur ke anchor (detik).")]
     [SerializeField, Min(.01f)] private float ropeShootTime = .1f;
@@ -273,6 +282,11 @@ public sealed class CourierController : MonoBehaviour
         Destroy(playerInput);
         if (manualAnchor != null)
             Destroy(manualAnchor.gameObject);
+        if (speedLinesMaterial != null)
+        {
+            if (Application.isPlaying) Destroy(speedLinesMaterial);
+            else DestroyImmediate(speedLinesMaterial);
+        }
     }
 
     private void Update()
@@ -559,6 +573,8 @@ public sealed class CourierController : MonoBehaviour
         var speed01 = Mathf.InverseLerp(fovMinSpeed, swingHardCap, body.linearVelocity.magnitude);
         var targetFov = Mathf.Lerp(baseFov, maxFov, speed01) + (dashTimer > 0f ? dashFovKick : 0f);
         followCamera.fieldOfView = Mathf.Lerp(followCamera.fieldOfView, targetFov, 1f - Mathf.Exp(-fovSmoothing * Time.deltaTime));
+        var speedLinesTarget = Mathf.InverseLerp(speedLinesStart, speedLinesFull, body.linearVelocity.magnitude);
+        speedLinesAlpha = Mathf.Lerp(speedLinesAlpha, speedLinesTarget, 1f - Mathf.Exp(-4f * Time.deltaTime));
 
         if (Cursor.lockState == CursorLockMode.Locked && !hooked)
         {
@@ -851,6 +867,7 @@ public sealed class CourierController : MonoBehaviour
     }
     private void OnGUI()
     {
+        DrawSpeedLines();
         if (CourierGameFlow.Instance != null) return;
         if (Event.current.type != EventType.Repaint)
             return;
@@ -880,4 +897,76 @@ public sealed class CourierController : MonoBehaviour
         GUI.Label(new Rect(bounds.x + 10f, bounds.y, width - 10f, bounds.height), hint, controlLabel);
         GUI.color = previousColor;
     }
+
+    private void DrawSpeedLines()
+    {
+        if (!GameplayActive || speedLinesAlpha < .01f || Event.current.type != EventType.Repaint)
+            return;
+
+        var center = new Vector2(Screen.width * .5f, Screen.height * .5f);
+        var halfWidth = new Vector2(Screen.width * .5f, Screen.height * .5f);
+        var currentSpeed = body != null ? body.linearVelocity.magnitude : 0f;
+        var maxSpeed = Mathf.Max(swingHardCap, dashMaxSpeed);
+        var maxSpeedStrength = Mathf.InverseLerp(speedLinesFull, maxSpeed, currentSpeed);
+        var material = GetSpeedLinesMaterial();
+        if (material == null || !material.SetPass(0)) return;
+
+        GL.PushMatrix();
+        GL.LoadPixelMatrix(0f, Screen.width, Screen.height, 0f);
+        GL.Begin(GL.TRIANGLES);
+
+        // Keep the character and center of the view clear; rays occupy the outer screen band.
+        for (var i = 0; i < 50; i++)
+        {
+            var extraRay = i >= 38;
+            var rayIndex = extraRay ? i - 38 : i;
+            var angle = extraRay
+                ? 9.47f + rayIndex * 28.42f + Mathf.Sin(rayIndex * 6.1f) * 2f
+                : (i + .5f) * 360f / 38f + Mathf.Sin(i * 8.17f) * 3.5f;
+            var radians = angle * Mathf.Deg2Rad;
+            var direction = new Vector2(Mathf.Cos(radians), -Mathf.Sin(radians));
+            var perpendicular = new Vector2(-direction.y, direction.x);
+            var edgeDistance = Mathf.Min(
+                halfWidth.x / Mathf.Max(.001f, Mathf.Abs(direction.x)),
+                halfWidth.y / Mathf.Max(.001f, Mathf.Abs(direction.y)));
+            var minScreenSize = Mathf.Min(Screen.width, Screen.height);
+            var baseStart = .38f + .16f * Mathf.Abs(Mathf.Sin(i * 4.73f));
+            var pulse = Mathf.Sin(Time.time * (speedLinesPulseSpeed + maxSpeedStrength) - rayIndex * .72f)
+                * speedLinesTravel * (1f + maxSpeedStrength * .7f);
+            var start = minScreenSize * Mathf.Clamp(baseStart + pulse, .28f, .68f);
+            var end = edgeDistance + 10f;
+            var flare = Mathf.Abs(Mathf.Sin(i * 2.91f));
+            var width = minScreenSize * (i % 4 == 0 ? .018f + flare * .05f : .004f + flare * .014f)
+                * (1.45f + maxSpeedStrength * .4f);
+            var tip = center + direction * start;
+            var outer = center + direction * end;
+            var shade = i % 4 == 0 ? .94f : .78f;
+            var alpha = speedLinesAlpha * speedLinesOpacity * (i % 4 == 0 ? .9f : .62f)
+                * (1f + maxSpeedStrength * .18f) * (extraRay ? maxSpeedStrength : 1f);
+
+            GL.Color(new Color(shade, shade, shade, alpha));
+            GL.Vertex3(tip.x, tip.y, 0f);
+            GL.Vertex3(outer.x + perpendicular.x * width, outer.y + perpendicular.y * width, 0f);
+            GL.Vertex3(outer.x - perpendicular.x * width, outer.y - perpendicular.y * width, 0f);
+        }
+
+        GL.End();
+        GL.PopMatrix();
+    }
+
+    private Material GetSpeedLinesMaterial()
+    {
+        if (speedLinesMaterial != null) return speedLinesMaterial;
+
+        var shader = Shader.Find("Hidden/Internal-Colored");
+        if (shader == null) return null;
+
+        speedLinesMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+        speedLinesMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        speedLinesMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        speedLinesMaterial.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+        speedLinesMaterial.SetInt("_ZWrite", 0);
+        return speedLinesMaterial;
+    }
+
 }
